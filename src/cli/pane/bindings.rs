@@ -630,6 +630,24 @@ pub(super) const LEAVES: &[Leaf] = &[
         },
     },
     Leaf {
+        name: "stack",
+        about: "Add a pane to a pane's stack",
+        id: "cli:pane:stack",
+        output: Output::Json,
+        arguments: PaneStackProjection::arguments,
+        method: |matches| {
+            let mut params = PaneStackProjection::from_matches(matches)?;
+            params.target_pane_id = super::caller_target(
+                matches,
+                params.target_pane_id,
+                crate::cli::target::caller_pane_id().as_deref(),
+                true,
+                true,
+            )?;
+            Ok(Method::PaneStack(params))
+        },
+    },
+    Leaf {
         name: "swap",
         about: "Swap panes",
         id: "cli:pane:swap",

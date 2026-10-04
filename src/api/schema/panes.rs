@@ -40,6 +40,35 @@ crate::cli::projection::cli_params! {
 }
 
 crate::cli::projection::cli_params! {
+    /// Add a new shell pane to the target pane's stack, turning a plain pane into a
+    /// two-member stack. Targeting follows `pane.split`.
+    #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+    pub struct PaneStackParams => PaneStackProjection {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub workspace_id: Option<String> => Field::new(None::<String>),
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub target_pane_id: Option<String> => binding::target(true),
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub cwd: Option<String> => Field::new(None).input(binding::optional_text("cwd", "PATH").path()),
+        #[serde(default)]
+        pub focus: bool => Field::new(false).input(binding::boolean("focus", true)).input(binding::boolean("no-focus", false)),
+        #[serde(default)]
+        pub right_click: PaneRightClickTarget => Field::new(PaneRightClickTarget::Herdr).input(binding::right_click()),
+        #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+        pub env: HashMap<String, String> => Field::new(HashMap::new()).input(binding::environment()),
+    }
+}
+
+/// Move a pane `delta` places within its own stack: negative toward the top. The
+/// pane never leaves its stack; a move past either end changes nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct PaneStackMoveParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pane_id: Option<String>,
+    pub delta: i32,
+}
+
+crate::cli::projection::cli_params! {
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
     pub struct PaneInputSetParams => PaneInputProjection {
         pub pane_id: String => binding::input_target(),
@@ -208,6 +237,11 @@ pub enum LayoutNode {
         ratio: f32,
         first: Box<LayoutNode>,
         second: Box<LayoutNode>,
+    },
+    /// Panes sharing one region, one visible at a time. Members must be panes.
+    Stack {
+        panes: Vec<LayoutNode>,
+        active: usize,
     },
 }
 

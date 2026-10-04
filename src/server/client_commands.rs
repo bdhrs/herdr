@@ -251,6 +251,14 @@ mod tests {
             Some("0301d288ba198ddaa427dd7421c71911cccaf4ea03544531efa8b67ca21b08f6")
         );
         assert_eq!(
+            actual.remove("pane.stack").as_deref(),
+            Some("22022fd55ee193a7c54694fbcadaf9724f37f3f7f171833150bfca55595fdb8d")
+        );
+        assert_eq!(
+            actual.remove("pane.stack_move").as_deref(),
+            Some("7b237034a816468cd07a4d6890e0088d7f0d92f19e7da2b33aa292353ca270af")
+        );
+        assert_eq!(
             actual.remove("pane.link.resolve").as_deref(),
             Some("f5e4a3e01453ae7b188f127ce951c12c20e0bebcc17cc364eeb6d1a01fd5bf81")
         );

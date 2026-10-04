@@ -237,6 +237,24 @@ mod tests {
         params
     }
 
+    fn parse_pane_stack_args(
+        values: &[&str],
+        caller: Option<&str>,
+    ) -> Result<crate::api::schema::PaneStackParams, ParseError> {
+        let leaf = bindings::LEAVES
+            .iter()
+            .find(|leaf| leaf.name == "stack")
+            .unwrap();
+        let matches = leaf
+            .command()
+            .no_binary_name(true)
+            .try_get_matches_from(values)
+            .map_err(ParseError::Clap)?;
+        let mut params = crate::api::schema::panes::PaneStackProjection::from_matches(&matches)?;
+        params.target_pane_id = caller_target(&matches, params.target_pane_id, caller, true, true)?;
+        Ok(params)
+    }
+
     #[test]
     fn pane_projection_all_leaf_request_values() {
         use serde_json::json;
@@ -332,6 +350,13 @@ mod tests {
                 "cli:pane:split",
                 "pane.split",
                 json!({"target_pane_id": "pane", "direction": "down", "focus": false, "right_click": "herdr"}),
+            ),
+            (
+                "stack",
+                vec!["pane"],
+                "cli:pane:stack",
+                "pane.stack",
+                json!({"target_pane_id": "pane", "focus": false, "right_click": "herdr"}),
             ),
             (
                 "swap",
@@ -499,6 +524,31 @@ mod tests {
         assert_eq!(params.direction, SplitDirection::Right);
         assert_eq!(params.ratio, Some(0.333));
         assert_eq!(params.right_click, PaneRightClickTarget::Herdr);
+    }
+
+    #[test]
+    fn parse_pane_stack_args_shares_the_split_options_without_a_direction() {
+        let params = parse_pane_stack_args(
+            &["issue-1", "--cwd", "/tmp", "--env", "A=1", "--focus"],
+            None,
+        )
+        .unwrap();
+
+        assert_eq!(params.target_pane_id, Some("issue-1".into()));
+        assert_eq!(params.cwd.as_deref(), Some("/tmp"));
+        assert_eq!(params.env.get("A").map(String::as_str), Some("1"));
+        assert!(params.focus);
+        for rejected in [
+            &["--direction", "right"][..],
+            &["--ratio", "0.5"][..],
+            &["--direction=right"][..],
+            &["--ratio=0.5"][..],
+        ] {
+            assert!(
+                parse_pane_stack_args(rejected, None).is_err(),
+                "{rejected:?} must be rejected by `herdr pane stack`"
+            );
+        }
     }
 
     #[test]

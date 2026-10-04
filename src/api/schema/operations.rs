@@ -182,6 +182,8 @@ mod tests {
             "agent.send_keys",
             "pane.split",
             "pane.swap",
+            "pane.stack",
+            "pane.stack_move",
             "pane.move",
             "pane.zoom",
             "pane.focus_direction",
